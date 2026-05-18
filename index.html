@@ -1,0 +1,2459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forge Solutions — From CAD to Physical Reality</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Rajdhani:wght@400;500;600;700&family=Figtree:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet" />
+  <style>
+    /* =============================================
+       CSS CUSTOM PROPERTIES
+    ============================================= */
+    :root {
+      --bg-base:        #0F172A;
+      --bg-surface:     #1E293B;
+      --bg-elevated:    #263245;
+      --accent-orange:  #F97316;
+      --accent-cyan:    #06B6D4;
+      --accent-orange-dim: rgba(249,115,22,0.12);
+      --accent-cyan-dim:   rgba(6,182,212,0.10);
+      --text-primary:   #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted:     #475569;
+      --border:         rgba(148,163,184,0.10);
+      --border-accent:  rgba(249,115,22,0.30);
+      --border-cyan:    rgba(6,182,212,0.25);
+      --shadow-orange:  0 0 40px rgba(249,115,22,0.15);
+      --shadow-cyan:    0 0 40px rgba(6,182,212,0.12);
+      --font-display:   'Syncopate', sans-serif;
+      --font-heading:   'Rajdhani', sans-serif;
+      --font-body:      'Figtree', sans-serif;
+      --radius:         12px;
+      --radius-lg:      20px;
+      --transition:     0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    img { max-width: 100%; display: block; }
+    a { text-decoration: none; color: inherit; }
+    ul { list-style: none; }
+
+    /* Noise texture overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* =============================================
+       UTILITY CLASSES
+    ============================================= */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent-orange);
+      margin-bottom: 16px;
+    }
+    .section-label::before {
+      content: '';
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--accent-orange);
+    }
+
+    .section-title {
+      font-family: var(--font-heading);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-primary);
+    }
+
+    .section-subtitle {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 560px;
+      line-height: 1.75;
+      margin-top: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      border: none;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent-orange);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #ea6a0a;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(249,115,22,0.4);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1.5px solid var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+
+    .btn-outline-orange {
+      background: transparent;
+      color: var(--accent-orange);
+      border: 1.5px solid var(--border-accent);
+    }
+    .btn-outline-orange:hover {
+      background: var(--accent-orange-dim);
+      transform: translateY(-2px);
+    }
+
+    /* =============================================
+       NAVIGATION
+    ============================================= */
+    header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      padding: 0 24px;
+      transition: background 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    header.scrolled {
+      background: rgba(15,23,42,0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 1px 0 var(--border);
+    }
+
+    nav {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+    }
+
+    .nav-logo {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--accent-orange);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-logo-mark svg { width: 18px; height: 18px; fill: #fff; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+    }
+
+    .nav-links a {
+      font-family: var(--font-heading);
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      transition: color var(--transition);
+      position: relative;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px; left: 0;
+      width: 0; height: 2px;
+      background: var(--accent-orange);
+      transition: width var(--transition);
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-links a:hover::after { width: 100%; }
+
+    .nav-cta { margin-left: 12px; }
+
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .hamburger span {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--text-primary);
+      transition: var(--transition);
+    }
+
+    /* Mobile nav drawer */
+    .mobile-nav {
+      display: none;
+      flex-direction: column;
+      gap: 0;
+      position: fixed;
+      top: 72px; left: 0; right: 0;
+      background: rgba(15,23,42,0.98);
+      backdrop-filter: blur(20px);
+      padding: 16px 24px 32px;
+      border-bottom: 1px solid var(--border);
+      z-index: 999;
+      transform: translateY(-100%);
+      opacity: 0;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+    .mobile-nav.open {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .mobile-nav a {
+      display: block;
+      padding: 14px 0;
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .mobile-nav a:last-child { border: none; }
+    .mobile-nav .btn { margin-top: 20px; width: 100%; justify-content: center; }
+
+    /* =============================================
+       HERO SECTION
+    ============================================= */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding-top: 72px;
+    }
+
+    /* Blueprint grid background */
+    #hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(6,182,212,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6,182,212,0.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, #000 30%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, #000 30%, transparent 100%);
+    }
+
+    /* Glow orbs */
+    #hero::after {
+      content: '';
+      position: absolute;
+      top: 15%;
+      right: -10%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(249,115,22,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-glow-left {
+      position: absolute;
+      bottom: 0;
+      left: -10%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 64px;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 80px 24px;
+    }
+
+    .hero-content { max-width: 600px; }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-cyan-dim);
+      border: 1px solid var(--border-cyan);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 28px;
+      animation: fadeInDown 0.6s ease forwards;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin-bottom: 24px;
+      animation: fadeInUp 0.7s 0.1s ease both;
+    }
+
+    .hero-headline em {
+      font-style: normal;
+      color: var(--accent-orange);
+    }
+
+    .hero-sub {
+      font-size: 1.1rem;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.8;
+      margin-bottom: 40px;
+      animation: fadeInUp 0.7s 0.2s ease both;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      animation: fadeInUp 0.7s 0.3s ease both;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 40px;
+      margin-top: 60px;
+      padding-top: 40px;
+      border-top: 1px solid var(--border);
+      animation: fadeInUp 0.7s 0.4s ease both;
+    }
+
+    .hero-stat-value {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .hero-stat-value span { color: var(--accent-orange); }
+
+    .hero-stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Right side hero visual */
+    .hero-visual {
+      position: relative;
+      animation: fadeInRight 0.8s 0.2s ease both;
+    }
+
+    .hero-device-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-device-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent-orange), var(--accent-cyan));
+    }
+
+    .device-label {
+      font-family: var(--font-heading);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    /* PCB SVG diagram */
+    .pcb-diagram {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #0a1628;
+      border-radius: 10px;
+      border: 1px solid rgba(6,182,212,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pcb-diagram svg {
+      width: 90%;
+      height: 90%;
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .flow-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .flow-dot.orange { background: var(--accent-orange); }
+    .flow-dot.cyan   { background: var(--accent-cyan); }
+    .flow-dot.green  { background: #22c55e; }
+
+    .flow-text {
+      font-family: var(--font-heading);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .flow-text strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    /* Progress bar decoration */
+    .hero-progress {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .progress-label {
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      width: 80px;
+      flex-shrink: 0;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      animation: fillBar 1.5s 0.8s ease both;
+    }
+    @keyframes fillBar { from { width: 0; } }
+
+    .progress-fill.orange { background: var(--accent-orange); }
+    .progress-fill.cyan   { background: var(--accent-cyan); }
+    .progress-fill.green  { background: #22c55e; }
+
+    .progress-pct {
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      width: 30px;
+      text-align: right;
+    }
+
+    /* Floating badge */
+    .float-badge {
+      position: absolute;
+      right: -20px;
+      top: 30%;
+      background: var(--bg-base);
+      border: 1px solid var(--border-accent);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: floatY 3s ease-in-out infinite;
+      box-shadow: var(--shadow-orange);
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .float-badge-icon {
+      width: 36px; height: 36px;
+      background: var(--accent-orange-dim);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .float-badge-text {
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .float-badge-text span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* =============================================
+       KEYFRAME ANIMATIONS
+    ============================================= */
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInRight {
+      from { opacity: 0; transform: translateX(40px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes fadeInLeft {
+      from { opacity: 0; transform: translateX(-40px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* =============================================
+       PROBLEM / SOLUTION SECTION
+    ============================================= */
+    #gap {
+      padding: 120px 0;
+      position: relative;
+    }
+
+    #gap .container { max-width: 1200px; }
+
+    .gap-header {
+      text-align: center;
+      margin-bottom: 64px;
+    }
+
+    .gap-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .gap-side {
+      padding: 56px 48px;
+      position: relative;
+    }
+
+    .gap-side.friction {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+    }
+
+    .gap-side.blueprint {
+      background: linear-gradient(135deg, #1a2a1a 0%, #1E293B 100%);
+    }
+
+    .gap-side-label {
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gap-side-label.red  { color: #f87171; }
+    .gap-side-label.green { color: #4ade80; }
+
+    .gap-side-title {
+      font-family: var(--font-heading);
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 32px;
+      line-height: 1.2;
+    }
+
+    .gap-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .gap-item-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .gap-item-icon.red   { background: rgba(248,113,113,0.12); }
+    .gap-item-icon.green { background: rgba(74,222,128,0.12); }
+
+    .gap-item-icon svg { width: 16px; height: 16px; }
+
+    .gap-item-text {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .gap-item-text strong {
+      display: block;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+      font-size: 1rem;
+    }
+
+    .gap-divider {
+      position: absolute;
+      top: 50%;
+      right: -1px;
+      transform: translate(50%, -50%);
+      width: 48px; height: 48px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .gap-divider svg { width: 20px; height: 20px; color: var(--accent-orange); }
+
+    /* =============================================
+       SERVICES SECTION
+    ============================================= */
+    #services {
+      padding: 120px 0;
+      background: var(--bg-surface);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #services::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    #services::after {
+      content: '';
+      position: absolute;
+      bottom: -1px; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    .services-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 56px;
+      gap: 32px;
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .service-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+      cursor: default;
+    }
+
+    .service-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--accent-orange-dim) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .service-card:hover {
+      border-color: var(--border-accent);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-orange);
+    }
+
+    .service-card:hover::before { opacity: 1; }
+
+    .service-card.cyan-card:hover {
+      border-color: var(--border-cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .service-card.cyan-card::before {
+      background: linear-gradient(135deg, var(--accent-cyan-dim) 0%, transparent 60%);
+    }
+
+    .service-card-num {
+      font-family: var(--font-display);
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .service-icon {
+      width: 52px; height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .service-icon.orange { background: var(--accent-orange-dim); border: 1px solid var(--border-accent); }
+    .service-icon.cyan   { background: var(--accent-cyan-dim);   border: 1px solid var(--border-cyan);   }
+
+    .service-icon svg { width: 26px; height: 26px; }
+
+    .service-title {
+      font-family: var(--font-heading);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .service-desc {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.75;
+      margin-bottom: 24px;
+    }
+
+    .service-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-family: var(--font-heading);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .tag.orange { background: var(--accent-orange-dim); color: var(--accent-orange); border: 1px solid var(--border-accent); }
+    .tag.cyan   { background: var(--accent-cyan-dim);   color: var(--accent-cyan);   border: 1px solid var(--border-cyan); }
+    .tag.slate  { background: rgba(148,163,184,0.08);   color: var(--text-muted);    border: 1px solid var(--border); }
+
+    /* =============================================
+       COMPETITIVE EDGE SECTION
+    ============================================= */
+    #edge {
+      padding: 120px 0;
+      position: relative;
+    }
+
+    .edge-header {
+      text-align: center;
+      margin-bottom: 64px;
+    }
+
+    .edge-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .edge-wrapper {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .edge-table th {
+      padding: 20px 28px;
+      font-family: var(--font-heading);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .edge-table th:first-child {
+      text-align: left;
+      color: var(--text-muted);
+    }
+
+    .edge-table th.us-col {
+      background: var(--accent-orange-dim);
+      color: var(--accent-orange);
+      text-align: center;
+      border-left: 1px solid var(--border-accent);
+      border-right: 1px solid var(--border-accent);
+    }
+
+    .edge-table th.comp-col {
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .edge-table td {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    .edge-table tr:last-child td { border-bottom: none; }
+
+    .edge-table td:first-child {
+      font-family: var(--font-heading);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text-secondary);
+    }
+
+    .edge-table td.us-col {
+      text-align: center;
+      background: rgba(249,115,22,0.04);
+      border-left: 1px solid var(--border-accent);
+      border-right: 1px solid var(--border-accent);
+      font-weight: 600;
+    }
+
+    .edge-table td.comp-col { text-align: center; color: var(--text-muted); }
+
+    .check-yes { color: #4ade80; font-size: 1.1rem; }
+    .check-no  { color: #f87171; font-size: 1.1rem; }
+    .check-partial { color: #fbbf24; font-size: 1.1rem; }
+
+    .edge-footer-note {
+      padding: 20px 28px;
+      background: var(--accent-orange-dim);
+      border-top: 1px solid var(--border-accent);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-heading);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent-orange);
+    }
+
+    /* =============================================
+       CASE STUDY / PROOF SECTION
+    ============================================= */
+    #proof {
+      padding: 120px 0;
+      background: var(--bg-surface);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #proof::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    #proof::after {
+      content: '';
+      position: absolute;
+      bottom: -1px; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    .proof-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .proof-visual {
+      position: relative;
+    }
+
+    .proof-device {
+      background: #0a1628;
+      border: 1px solid rgba(6,182,212,0.2);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .proof-device::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-orange));
+    }
+
+    .proof-device svg { width: 80%; height: 80%; }
+
+    .proof-results {
+      position: absolute;
+      bottom: -20px;
+      right: -20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-accent);
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-orange);
+    }
+
+    .proof-results-title {
+      font-family: var(--font-heading);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .proof-score {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .proof-score-num {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent-orange);
+    }
+
+    .proof-score-den {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .proof-score-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .proof-content { }
+
+    .proof-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 36px 0;
+    }
+
+    .proof-stat-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: border-color var(--transition);
+    }
+
+    .proof-stat-card:hover { border-color: var(--border-accent); }
+
+    .proof-stat-num {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .proof-stat-num .accent { color: var(--accent-orange); }
+    .proof-stat-num .cyan   { color: var(--accent-cyan); }
+
+    .proof-stat-label {
+      font-family: var(--font-heading);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .proof-feedback {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-top: 4px;
+    }
+
+    .proof-feedback-quote {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      font-style: italic;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+
+    .proof-feedback-meta {
+      font-family: var(--font-heading);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* =============================================
+       PRICING SECTION
+    ============================================= */
+    #pricing {
+      padding: 120px 0;
+    }
+
+    .pricing-header {
+      text-align: center;
+      margin-bottom: 64px;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .pricing-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 48px 40px;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+    }
+
+    .pricing-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .pricing-card.featured {
+      border-color: var(--border-accent);
+      background: linear-gradient(145deg, #1E293B 0%, #1a2233 100%);
+    }
+
+    .pricing-card.featured:hover {
+      box-shadow: var(--shadow-orange);
+    }
+
+    .pricing-card.basic:hover {
+      border-color: var(--border-cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .pricing-badge {
+      display: inline-block;
+      background: var(--accent-orange);
+      color: #fff;
+      font-family: var(--font-heading);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 100px;
+      margin-bottom: 24px;
+    }
+
+    .pricing-plan {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .pricing-price {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .pricing-price-sub {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+    }
+
+    .pricing-divider {
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 28px;
+    }
+
+    .pricing-feature {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .pricing-check {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: rgba(74,222,128,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .pricing-check svg { width: 10px; height: 10px; stroke: #4ade80; stroke-width: 2.5; }
+
+    .pricing-feature-text {
+      font-size: 0.93rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .pricing-feature-text strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .pricing-cta {
+      margin-top: 36px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    /* A la carte rates */
+    .alacarte-rates {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .rate-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rate-row:last-child { border-bottom: none; }
+
+    .rate-service {
+      font-family: var(--font-heading);
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .rate-price {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 80px 0 40px;
+    }
+
+    .footer-inner {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 60px;
+      margin-bottom: 64px;
+    }
+
+    .footer-brand {}
+
+    .footer-logo {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .footer-logo-mark {
+      width: 30px; height: 30px;
+      background: var(--accent-orange);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .footer-logo-mark svg { width: 16px; height: 16px; fill: #fff; }
+
+    .footer-tagline {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      max-width: 280px;
+      margin-bottom: 24px;
+    }
+
+    .footer-newsletter {}
+
+    .newsletter-label {
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .newsletter-form {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color var(--transition);
+    }
+
+    .newsletter-form:focus-within {
+      border-color: var(--accent-orange);
+    }
+
+    .newsletter-input {
+      flex: 1;
+      background: var(--bg-base);
+      border: none;
+      outline: none;
+      padding: 11px 16px;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+
+    .newsletter-input::placeholder { color: var(--text-muted); }
+
+    .newsletter-btn {
+      background: var(--accent-orange);
+      border: none;
+      color: #fff;
+      padding: 0 18px;
+      cursor: pointer;
+      font-family: var(--font-heading);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      transition: background var(--transition);
+      white-space: nowrap;
+    }
+
+    .newsletter-btn:hover { background: #ea6a0a; }
+
+    .footer-col-title {
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .footer-links a {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      transition: color var(--transition);
+    }
+
+    .footer-links a:hover { color: var(--text-primary); }
+
+    .footer-bottom {
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-copy {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .footer-copy a { color: var(--accent-orange); }
+
+    .footer-socials {
+      display: flex;
+      gap: 12px;
+    }
+
+    .social-link {
+      width: 36px; height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: border-color var(--transition), color var(--transition);
+    }
+
+    .social-link:hover {
+      border-color: var(--accent-orange);
+      color: var(--accent-orange);
+    }
+
+    .social-link svg { width: 16px; height: 16px; }
+
+    /* =============================================
+       MENA REGION BANNER
+    ============================================= */
+    .mena-banner {
+      background: linear-gradient(135deg, var(--bg-surface) 0%, rgba(6,182,212,0.05) 100%);
+      border: 1px solid var(--border-cyan);
+      border-radius: var(--radius-lg);
+      padding: 48px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 40px;
+      margin-top: 80px;
+    }
+
+    .mena-banner-title {
+      font-family: var(--font-heading);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .mena-banner-sub {
+      font-size: 0.93rem;
+      color: var(--text-secondary);
+      max-width: 520px;
+    }
+
+    .mena-stats {
+      display: flex;
+      gap: 32px;
+    }
+
+    .mena-stat { text-align: center; }
+
+    .mena-stat-val {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .mena-stat-lbl {
+      font-family: var(--font-heading);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* =============================================
+       RESPONSIVE / MEDIA QUERIES
+    ============================================= */
+    @media (max-width: 1024px) {
+      .hero-inner { grid-template-columns: 1fr; gap: 48px; }
+      .hero-visual { max-width: 520px; margin: 0 auto; }
+      .float-badge { display: none; }
+      .footer-inner { grid-template-columns: 1fr 1fr; gap: 40px; }
+      .proof-inner { grid-template-columns: 1fr; gap: 48px; }
+      .mena-banner { grid-template-columns: 1fr; }
+      .mena-stats { justify-content: flex-start; }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links, .nav-cta { display: none; }
+      .hamburger { display: flex; }
+      .mobile-nav { display: flex; }
+
+      .hero-inner { padding: 48px 24px; }
+      .hero-headline { font-size: 2.2rem; }
+      .hero-stats { gap: 24px; flex-wrap: wrap; }
+
+      .gap-grid { grid-template-columns: 1fr; }
+      .gap-side.friction { border-right: none; border-bottom: 1px solid var(--border); }
+      .gap-divider { display: none; }
+      .gap-side { padding: 40px 28px; }
+
+      .services-header { flex-direction: column; align-items: flex-start; }
+      .services-grid { grid-template-columns: 1fr; }
+
+      .pricing-grid { grid-template-columns: 1fr; }
+
+      .footer-inner { grid-template-columns: 1fr; gap: 32px; }
+      .footer-bottom { flex-direction: column; text-align: center; }
+
+      .edge-table { font-size: 0.85rem; }
+      .edge-table th, .edge-table td { padding: 14px 16px; }
+
+      .proof-stats-grid { grid-template-columns: 1fr 1fr; }
+      .mena-banner { padding: 32px 24px; }
+    }
+
+    @media (max-width: 480px) {
+      .hero-actions { flex-direction: column; }
+      .hero-actions .btn { width: 100%; justify-content: center; }
+      .pricing-price { font-size: 2.2rem; }
+      .proof-stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== HEADER / NAV ===================== -->
+  <header id="site-header">
+    <nav>
+      <a href="#" class="nav-logo">
+        <div class="nav-logo-mark">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        FORGE SOLUTIONS
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#services">Services</a></li>
+        <li><a href="#edge">The Edge</a></li>
+        <li><a href="#proof">Case Study</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+      </ul>
+
+      <a href="#pricing" class="btn btn-primary nav-cta">Get an Instant Quote</a>
+
+      <div class="hamburger" id="hamburger" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile nav -->
+  <div class="mobile-nav" id="mobile-nav">
+    <a href="#services"  onclick="closeMobileNav()">Services</a>
+    <a href="#edge"      onclick="closeMobileNav()">The Edge</a>
+    <a href="#proof"     onclick="closeMobileNav()">Case Study</a>
+    <a href="#pricing"   onclick="closeMobileNav()">Pricing</a>
+    <a href="#pricing" class="btn btn-primary" onclick="closeMobileNav()">Get an Instant Quote</a>
+  </div>
+
+  <main>
+    <!-- ===================== HERO ===================== -->
+    <section id="hero">
+      <div class="hero-glow-left"></div>
+      <div class="hero-inner">
+        <div class="hero-content">
+          <div class="hero-badge">MENA Region's Premier Manufacturing Hub</div>
+          <h1 class="hero-headline">
+            From <em>CAD Design</em><br>to Physical Reality.<br>Flawlessly.
+          </h1>
+          <p class="hero-sub">
+            We eliminate design-failure risks with integrated DFM consulting, custom PCB fabrication, and high-tolerance machining — all under one roof. Upload your design today and get production-ready.
+          </p>
+          <div class="hero-actions">
+            <a href="#pricing" class="btn btn-primary">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload Your Design
+            </a>
+            <a href="#services" class="btn btn-secondary">Explore Services</a>
+          </div>
+          <div class="hero-stats">
+            <div>
+              <div class="hero-stat-value">$4.83<span>B</span></div>
+              <div class="hero-stat-label">Global TAM</div>
+            </div>
+            <div>
+              <div class="hero-stat-value">80<span>%</span></div>
+              <div class="hero-stat-label">DFM Success Rate</div>
+            </div>
+            <div>
+              <div class="hero-stat-value">48<span>h</span></div>
+              <div class="hero-stat-label">Avg. Turnaround</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-device-card">
+            <div class="device-label">// LIVE WORKFLOW STATUS</div>
+            <div class="pcb-diagram">
+              <!-- Inline PCB SVG schematic -->
+              <svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <!-- Board outline -->
+                <rect x="10" y="10" width="300" height="220" rx="8" stroke="#06B6D4" stroke-width="1.5" stroke-dasharray="6 3" opacity="0.5"/>
+                <!-- Mounting holes -->
+                <circle cx="28" cy="28" r="5" stroke="#06B6D4" stroke-width="1" opacity="0.4"/>
+                <circle cx="292" cy="28" r="5" stroke="#06B6D4" stroke-width="1" opacity="0.4"/>
+                <circle cx="28" cy="212" r="5" stroke="#06B6D4" stroke-width="1" opacity="0.4"/>
+                <circle cx="292" cy="212" r="5" stroke="#06B6D4" stroke-width="1" opacity="0.4"/>
+
+                <!-- MCU chip -->
+                <rect x="120" y="90" width="80" height="60" rx="4" fill="#0F172A" stroke="#06B6D4" stroke-width="1.5"/>
+                <text x="160" y="122" text-anchor="middle" fill="#06B6D4" font-size="9" font-family="monospace">MCU</text>
+                <text x="160" y="134" text-anchor="middle" fill="#475569" font-size="7" font-family="monospace">ESP32-S3</text>
+                <!-- Chip pins -->
+                <line x1="120" y1="100" x2="108" y2="100" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="120" y1="110" x2="108" y2="110" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="120" y1="120" x2="108" y2="120" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="120" y1="130" x2="108" y2="130" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="120" y1="140" x2="108" y2="140" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="200" y1="100" x2="212" y2="100" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="200" y1="110" x2="212" y2="110" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="200" y1="120" x2="212" y2="120" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="200" y1="130" x2="212" y2="130" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="200" y1="140" x2="212" y2="140" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="140" y1="90" x2="140" y2="78" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="152" y1="90" x2="152" y2="78" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="164" y1="90" x2="164" y2="78" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="176" y1="90" x2="176" y2="78" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="140" y1="150" x2="140" y2="162" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="152" y1="150" x2="152" y2="162" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="164" y1="150" x2="164" y2="162" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+                <line x1="176" y1="150" x2="176" y2="162" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+
+                <!-- Power supply block -->
+                <rect x="30" y="90" width="50" height="36" rx="3" fill="#0F172A" stroke="#F97316" stroke-width="1.2"/>
+                <text x="55" y="109" text-anchor="middle" fill="#F97316" font-size="8" font-family="monospace">PSU</text>
+                <text x="55" y="120" text-anchor="middle" fill="#475569" font-size="6" font-family="monospace">3.3V</text>
+                <line x1="80" y1="108" x2="108" y2="120" stroke="#F97316" stroke-width="1" opacity="0.6"/>
+
+                <!-- Antenna symbol -->
+                <rect x="240" y="75" width="50" height="35" rx="3" fill="#0F172A" stroke="#4ade80" stroke-width="1.2"/>
+                <text x="265" y="94" text-anchor="middle" fill="#4ade80" font-size="7.5" font-family="monospace">Wi-Fi</text>
+                <text x="265" y="104" text-anchor="middle" fill="#475569" font-size="6" font-family="monospace">BT 5.0</text>
+                <line x1="240" y1="92" x2="212" y2="115" stroke="#4ade80" stroke-width="1" opacity="0.6"/>
+                <!-- Antenna lines -->
+                <line x1="265" y1="75" x2="265" y2="60" stroke="#4ade80" stroke-width="1.5" opacity="0.8"/>
+                <line x1="255" y1="65" x2="275" y2="65" stroke="#4ade80" stroke-width="1" opacity="0.5"/>
+                <line x1="258" y1="60" x2="272" y2="60" stroke="#4ade80" stroke-width="1" opacity="0.3"/>
+
+                <!-- Sensor array -->
+                <rect x="240" y="140" width="50" height="36" rx="3" fill="#0F172A" stroke="#06B6D4" stroke-width="1.2"/>
+                <text x="265" y="159" text-anchor="middle" fill="#06B6D4" font-size="7.5" font-family="monospace">IMU</text>
+                <text x="265" y="169" text-anchor="middle" fill="#475569" font-size="6" font-family="monospace">6-axis</text>
+                <line x1="240" y1="158" x2="212" y2="130" stroke="#06B6D4" stroke-width="1" opacity="0.6"/>
+
+                <!-- LED indicators -->
+                <circle cx="55" cy="175" r="6" fill="#F97316" opacity="0.9">
+                  <animate attributeName="opacity" values="0.9;0.3;0.9" dur="2s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="75" cy="175" r="6" fill="#4ade80" opacity="0.6">
+                  <animate attributeName="opacity" values="0.6;1;0.6" dur="1.4s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="95" cy="175" r="6" fill="#06B6D4" opacity="0.4">
+                  <animate attributeName="opacity" values="0.4;0.9;0.4" dur="1.8s" repeatCount="indefinite"/>
+                </circle>
+
+                <!-- Trace routes -->
+                <polyline points="55,126 55,162 55,168" stroke="#F97316" stroke-width="0.8" opacity="0.35" stroke-dasharray="3 2"/>
+                <polyline points="108,120 55,120 55,126" stroke="#F97316" stroke-width="0.8" opacity="0.35"/>
+
+                <!-- Ground fills / copper zones hint -->
+                <rect x="20" y="190" width="90" height="24" rx="3" fill="#06B6D4" opacity="0.05" stroke="#06B6D4" stroke-width="0.5" opacity="0.15"/>
+                <text x="65" y="204" text-anchor="middle" fill="#475569" font-size="7" font-family="monospace">GND PLANE</text>
+
+                <!-- USB connector -->
+                <rect x="148" y="16" width="24" height="14" rx="2" fill="#0F172A" stroke="#94A3B8" stroke-width="1"/>
+                <line x1="152" y1="30" x2="152" y2="38" stroke="#94A3B8" stroke-width="0.8" opacity="0.5"/>
+                <line x1="160" y1="30" x2="160" y2="38" stroke="#94A3B8" stroke-width="0.8" opacity="0.5"/>
+                <line x1="168" y1="30" x2="168" y2="38" stroke="#94A3B8" stroke-width="0.8" opacity="0.5"/>
+                <text x="160" y="14" text-anchor="middle" fill="#475569" font-size="6" font-family="monospace">USB-C</text>
+              </svg>
+            </div>
+
+            <!-- Workflow steps -->
+            <div class="hero-progress" style="margin-top: 20px;">
+              <div class="progress-row">
+                <div class="progress-label">DFM Check</div>
+                <div class="progress-bar"><div class="progress-fill orange" style="width: 100%;"></div></div>
+                <div class="progress-pct">✓</div>
+              </div>
+              <div class="progress-row">
+                <div class="progress-label">PCB Fab</div>
+                <div class="progress-bar"><div class="progress-fill cyan" style="width: 82%;"></div></div>
+                <div class="progress-pct">82%</div>
+              </div>
+              <div class="progress-row">
+                <div class="progress-label">CNC Mill</div>
+                <div class="progress-bar"><div class="progress-fill green" style="width: 60%;"></div></div>
+                <div class="progress-pct">60%</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; margin-top:16px; flex-wrap:wrap;">
+              <div class="flow-step">
+                <div class="flow-dot orange"></div>
+                <div class="flow-text"><strong>DFM Pass</strong> — No design defects found</div>
+              </div>
+              <div class="flow-step">
+                <div class="flow-dot cyan"></div>
+                <div class="flow-text"><strong>IoT Stack</strong> — Wi-Fi + BT 5.0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating badge -->
+          <div class="float-badge">
+            <div class="float-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="float-badge-text">
+              Design Approved
+              <span>Zero Reworks Needed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PROBLEM / SOLUTION ===================== -->
+    <section id="gap">
+      <div class="container">
+        <div class="gap-header">
+          <div class="section-label">The Hardware Gap</div>
+          <h2 class="section-title">The Painful Distance Between<br>Design & Delivery</h2>
+          <p class="section-subtitle" style="margin: 12px auto 0;">Hardware startups face a brutal gap between digital imagination and physical product. We close it.</p>
+        </div>
+
+        <div class="gap-grid">
+          <!-- Friction side -->
+          <div class="gap-side friction">
+            <div class="gap-side-label red">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              The Friction
+            </div>
+            <h3 class="gap-side-title">Death by a Thousand Vendors</h3>
+
+            <div class="gap-item">
+              <div class="gap-item-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>Vendor Juggling Tax</strong>
+                One supplier for PCBs, another for CNC, another for assembly. Each handoff costs time, money, and tolerances.
+              </div>
+            </div>
+
+            <div class="gap-item">
+              <div class="gap-item-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>Unmanufacturable Digital Designs</strong>
+                Your CAD model looks perfect on screen. The CNC operator prints it anyway — then charges you for the scrap.
+              </div>
+            </div>
+
+            <div class="gap-item">
+              <div class="gap-item-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>High MOQs Block Iteration</strong>
+                Traditional manufacturers demand 500–5,000 units minimum. Early-stage startups need 1–10. No one talks to them.
+              </div>
+            </div>
+
+            <div class="gap-item">
+              <div class="gap-item-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>Catastrophic Time-to-Market Delays</strong>
+                Miscommunication between mechanical and electronics teams creates costly rework loops that kill launch windows.
+              </div>
+            </div>
+
+            <!-- Divider icon -->
+            <div class="gap-divider">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+
+          <!-- Blueprint / Solution side -->
+          <div class="gap-side blueprint">
+            <div class="gap-side-label green">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              Our Blueprint
+            </div>
+            <h3 class="gap-side-title">Concurrent Engineering Under One Roof</h3>
+
+            <div class="gap-item">
+              <div class="gap-item-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>Integrated DFM Gate — Before Machining Begins</strong>
+                Every file is reviewed by senior DFM engineers who catch tolerance failures, thin walls, and unroutable traces before a single machine turns on.
+              </div>
+            </div>
+
+            <div class="gap-item">
+              <div class="gap-item-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>Unified Mechanical + Electronics Workflow</strong>
+                Our engineers work as a concurrent team — your PCB and enclosure are designed to fit each other, not retrofitted after the fact.
+              </div>
+            </div>
+
+            <div class="gap-item">
+              <div class="gap-item-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>No MOQ Barrier — From Prototype to Pilot</strong>
+                Single unit to 500 pieces. We scale with you. Early-stage startups and SMEs are our core customer — not an afterthought.
+              </div>
+            </div>
+
+            <div class="gap-item">
+              <div class="gap-item-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="gap-item-text">
+                <strong>Transparent Process Portal — Track Every Step</strong>
+                Real-time updates on DFM status, PCB fabrication progress, and CNC machining. No black boxes, no surprises.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SERVICES ===================== -->
+    <section id="services">
+      <div class="container">
+        <div class="services-header">
+          <div>
+            <div class="section-label">Core Services</div>
+            <h2 class="section-title">Every Capability. One Partnership.</h2>
+          </div>
+          <p class="section-subtitle" style="max-width: 380px; font-size: 0.95rem;">
+            From concept sketch to production-ready assembly, our four-service stack handles every phase of your hardware journey.
+          </p>
+        </div>
+
+        <div class="services-grid">
+          <!-- Service 1 -->
+          <div class="service-card">
+            <div class="service-card-num">01 / DFM</div>
+            <div class="service-icon orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="1.8">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+              </svg>
+            </div>
+            <h3 class="service-title">Integrated DFM Consulting</h3>
+            <p class="service-desc">
+              We audit your CAD geometry against real-world manufacturing tolerances. Wall thickness, draft angles, material selection, assembly sequence — every failure mode caught before the first cut. We fix it, document it, and approve it.
+            </p>
+            <div class="service-tags">
+              <span class="tag orange">Tolerance Analysis</span>
+              <span class="tag slate">Material Review</span>
+              <span class="tag slate">Assembly Sequencing</span>
+            </div>
+          </div>
+
+          <!-- Service 2 -->
+          <div class="service-card cyan-card">
+            <div class="service-card-num">02 / MACHINING</div>
+            <div class="service-icon cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="1.8">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.07 4.93A10 10 0 115.93 19.07M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+            </div>
+            <h3 class="service-title">High-Precision CNC & SLA Machining</h3>
+            <p class="service-desc">
+              5-axis CNC milling for production-grade metal and engineering plastics. SLA resin printing for ultra-smooth, tight-tolerance enclosures with zero layer-line artifacts. Surface finishes that look and feel like injection-molded parts.
+            </p>
+            <div class="service-tags">
+              <span class="tag cyan">5-Axis CNC</span>
+              <span class="tag slate">SLA Resin</span>
+              <span class="tag slate">±0.05mm Tolerance</span>
+            </div>
+          </div>
+
+          <!-- Service 3 -->
+          <div class="service-card cyan-card">
+            <div class="service-card-num">03 / ELECTRONICS</div>
+            <div class="service-icon cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="1.8">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                <line x1="12" y1="18" x2="12.01" y2="18"/>
+                <path d="M8 6h8M8 10h8M8 14h4"/>
+              </svg>
+            </div>
+            <h3 class="service-title">Electronic PCB Fabrication</h3>
+            <p class="service-desc">
+              Complex multi-layer PCB fabrication with full IoT integration. We design and build boards with Wi-Fi, Bluetooth 5.0, sensor arrays, and custom firmware. From schematic to tested, flashed, and ready-to-integrate.
+            </p>
+            <div class="service-tags">
+              <span class="tag cyan">Wi-Fi / BT 5.0</span>
+              <span class="tag slate">Multi-Layer PCB</span>
+              <span class="tag slate">Sensor Arrays</span>
+            </div>
+          </div>
+
+          <!-- Service 4 -->
+          <div class="service-card">
+            <div class="service-card-num">04 / TURNKEY</div>
+            <div class="service-icon orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="1.8">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </div>
+            <h3 class="service-title">Idea-to-Assembly Turnkey Packages</h3>
+            <p class="service-desc">
+              The full stack. Your concept enters as a brief or sketch; it exits as a tested, assembled, production-ready unit. Concurrent mechanical and electronics engineering running in parallel — not sequentially — cuts your timeline by half.
+            </p>
+            <div class="service-tags">
+              <span class="tag orange">Concurrent Engineering</span>
+              <span class="tag slate">End-to-End Assembly</span>
+              <span class="tag slate">Quality Validation</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MENA Banner -->
+        <div class="mena-banner">
+          <div>
+            <div class="section-label">Geographic Advantage</div>
+            <div class="mena-banner-title">Dominating MENA Delivery Timelines</div>
+            <p class="mena-banner-sub">
+              While global platforms ship across continents, our MENA-first footprint (Egypt HQ) means dramatically lower logistics costs and regional courier delivery in days, not weeks. For regional hardware startups, we are the obvious choice.
+            </p>
+          </div>
+          <div class="mena-stats">
+            <div class="mena-stat">
+              <div class="mena-stat-val">3–5</div>
+              <div class="mena-stat-lbl">Day Delivery<br>MENA Region</div>
+            </div>
+            <div class="mena-stat">
+              <div class="mena-stat-val">~40%</div>
+              <div class="mena-stat-lbl">Lower Logistics<br>vs Global</div>
+            </div>
+            <div class="mena-stat">
+              <div class="mena-stat-val">$150M</div>
+              <div class="mena-stat-lbl">MENA SAM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== COMPETITIVE EDGE ===================== -->
+    <section id="edge">
+      <div class="container">
+        <div class="edge-header">
+          <div class="section-label">The Edge</div>
+          <h2 class="section-title">Why We Win.</h2>
+          <p class="section-subtitle" style="margin: 12px auto 0; text-align: center;">
+            Global automation scales fast but consults never. Freelancers design beautifully but can't build. We do both.
+          </p>
+        </div>
+
+        <div class="edge-wrapper">
+          <table class="edge-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="us-col">⚡ FORGE SOLUTIONS</th>
+                <th class="comp-col">Protolabs / Xometry</th>
+                <th class="comp-col">Freelance / Upwork</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>DFM Engineering Review</td>
+                <td class="us-col"><span class="check-yes">✓</span> Expert, hands-on</td>
+                <td class="comp-col"><span class="check-no">✗</span> None — prints bad files</td>
+                <td class="comp-col"><span class="check-partial">~</span> Design only, no mfg</td>
+              </tr>
+              <tr>
+                <td>PCB Fabrication & Assembly</td>
+                <td class="us-col"><span class="check-yes">✓</span> In-house, IoT-ready</td>
+                <td class="comp-col"><span class="check-partial">~</span> Basic, no consulting</td>
+                <td class="comp-col"><span class="check-no">✗</span> Design only</td>
+              </tr>
+              <tr>
+                <td>Mechanical CNC / 3D Printing</td>
+                <td class="us-col"><span class="check-yes">✓</span> 5-axis + SLA</td>
+                <td class="comp-col"><span class="check-yes">✓</span> High volume only</td>
+                <td class="comp-col"><span class="check-no">✗</span> Not offered</td>
+              </tr>
+              <tr>
+                <td>Concurrent Mech + Electronics</td>
+                <td class="us-col"><span class="check-yes">✓</span> Unified team</td>
+                <td class="comp-col"><span class="check-no">✗</span> Siloed services</td>
+                <td class="comp-col"><span class="check-no">✗</span> Siloed, no mfg</td>
+              </tr>
+              <tr>
+                <td>No Minimum Order Quantity</td>
+                <td class="us-col"><span class="check-yes">✓</span> Start from 1 unit</td>
+                <td class="comp-col"><span class="check-partial">~</span> High MOQs apply</td>
+                <td class="comp-col"><span class="check-yes">✓</span> Design only</td>
+              </tr>
+              <tr>
+                <td>MENA Regional Delivery</td>
+                <td class="us-col"><span class="check-yes">✓</span> 3–5 days, Egypt HQ</td>
+                <td class="comp-col"><span class="check-no">✗</span> International shipping</td>
+                <td class="comp-col"><span class="check-no">✗</span> Remote, no shipping</td>
+              </tr>
+              <tr>
+                <td>Client Education & Advisory</td>
+                <td class="us-col"><span class="check-yes">✓</span> Embedded in process</td>
+                <td class="comp-col"><span class="check-no">✗</span> Transactional only</td>
+                <td class="comp-col"><span class="check-partial">~</span> Varies by freelancer</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="edge-footer-note">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Result: We are the only MENA hub that fixes your design upfront and physically builds it — concurrently, under one roof.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PROOF / CASE STUDY ===================== -->
+    <section id="proof">
+      <div class="container">
+        <div class="proof-inner">
+          <!-- Visual -->
+          <div class="proof-visual">
+            <div class="proof-device">
+              <!-- Integrated device SVG -->
+              <svg viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <!-- Enclosure outer -->
+                <rect x="40" y="30" width="200" height="220" rx="16" fill="#0F172A" stroke="#06B6D4" stroke-width="1.5"/>
+                <!-- Enclosure inner cavity -->
+                <rect x="52" y="42" width="176" height="196" rx="10" fill="#070e1c" stroke="#06B6D4" stroke-width="0.8" opacity="0.5"/>
+                <!-- PCB inside enclosure -->
+                <rect x="64" y="54" width="152" height="172" rx="6" fill="#0a1f12" stroke="#4ade80" stroke-width="1"/>
+                <!-- Mounting standoffs -->
+                <circle cx="76" cy="66" r="4" fill="#0F172A" stroke="#4ade80" stroke-width="1"/>
+                <circle cx="204" cy="66" r="4" fill="#0F172A" stroke="#4ade80" stroke-width="1"/>
+                <circle cx="76" cy="214" r="4" fill="#0F172A" stroke="#4ade80" stroke-width="1"/>
+                <circle cx="204" cy="214" r="4" fill="#0F172A" stroke="#4ade80" stroke-width="1"/>
+
+                <!-- Main IC -->
+                <rect x="108" y="110" width="64" height="60" rx="4" fill="#0F172A" stroke="#06B6D4" stroke-width="1.2"/>
+                <text x="140" y="141" text-anchor="middle" fill="#06B6D4" font-size="8" font-family="monospace">SoC</text>
+                <text x="140" y="153" text-anchor="middle" fill="#475569" font-size="6" font-family="monospace">MAIN</text>
+
+                <!-- Traces top -->
+                <line x1="125" y1="110" x2="125" y2="90" stroke="#06B6D4" stroke-width="1" opacity="0.6"/>
+                <line x1="140" y1="110" x2="140" y2="80" stroke="#06B6D4" stroke-width="1" opacity="0.6"/>
+                <line x1="155" y1="110" x2="155" y2="90" stroke="#06B6D4" stroke-width="1" opacity="0.6"/>
+
+                <!-- Traces bottom -->
+                <line x1="125" y1="170" x2="125" y2="200" stroke="#4ade80" stroke-width="1" opacity="0.6"/>
+                <line x1="140" y1="170" x2="140" y2="210" stroke="#4ade80" stroke-width="1" opacity="0.6"/>
+                <line x1="155" y1="170" x2="155" y2="200" stroke="#4ade80" stroke-width="1" opacity="0.6"/>
+
+                <!-- Passives left -->
+                <rect x="78" y="118" width="20" height="10" rx="2" fill="#0F172A" stroke="#F97316" stroke-width="1"/>
+                <rect x="78" y="134" width="20" height="10" rx="2" fill="#0F172A" stroke="#F97316" stroke-width="1"/>
+                <rect x="78" y="150" width="20" height="10" rx="2" fill="#0F172A" stroke="#F97316" stroke-width="1"/>
+                <line x1="98" y1="123" x2="108" y2="130" stroke="#F97316" stroke-width="0.8" opacity="0.5"/>
+                <line x1="98" y1="139" x2="108" y2="140" stroke="#F97316" stroke-width="0.8" opacity="0.5"/>
+
+                <!-- Connector right -->
+                <rect x="190" y="124" width="18" height="32" rx="2" fill="#0F172A" stroke="#94A3B8" stroke-width="1"/>
+                <line x1="190" y1="130" x2="172" y2="125" stroke="#94A3B8" stroke-width="0.8" opacity="0.5"/>
+                <line x1="190" y1="138" x2="172" y2="138" stroke="#94A3B8" stroke-width="0.8" opacity="0.5"/>
+                <line x1="190" y1="146" x2="172" y2="148" stroke="#94A3B8" stroke-width="0.8" opacity="0.5"/>
+
+                <!-- LEDs -->
+                <circle cx="90" cy="84" r="5" fill="#F97316" opacity="0.85">
+                  <animate attributeName="opacity" values="0.85;0.3;0.85" dur="1.8s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="105" cy="84" r="5" fill="#4ade80" opacity="0.7">
+                  <animate attributeName="opacity" values="0.7;1;0.7" dur="1.3s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="120" cy="84" r="5" fill="#06B6D4" opacity="0.5">
+                  <animate attributeName="opacity" values="0.5;0.9;0.5" dur="2.1s" repeatCount="indefinite"/>
+                </circle>
+
+                <!-- Antenna top -->
+                <line x1="175" y1="68" x2="175" y2="54" stroke="#4ade80" stroke-width="1.5" opacity="0.8"/>
+                <line x1="165" y1="58" x2="185" y2="58" stroke="#4ade80" stroke-width="1" opacity="0.5"/>
+                <line x1="168" y1="54" x2="182" y2="54" stroke="#4ade80" stroke-width="1" opacity="0.3"/>
+
+                <!-- USB-C bottom -->
+                <rect x="126" y="215" width="28" height="10" rx="2" fill="#0F172A" stroke="#94A3B8" stroke-width="0.8"/>
+                <rect x="134" y="225" width="12" height="16" rx="0" fill="#0F172A" stroke="#475569" stroke-width="0.5"/>
+
+                <!-- Dimension lines (DFM indicator) -->
+                <line x1="40" y1="15" x2="240" y2="15" stroke="#F97316" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.5"/>
+                <line x1="40" y1="12" x2="40" y2="18" stroke="#F97316" stroke-width="0.8" opacity="0.5"/>
+                <line x1="240" y1="12" x2="240" y2="18" stroke="#F97316" stroke-width="0.8" opacity="0.5"/>
+                <text x="140" y="12" text-anchor="middle" fill="#F97316" font-size="7" font-family="monospace">200mm ±0.05</text>
+
+                <line x1="260" y1="30" x2="260" y2="250" stroke="#F97316" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.5"/>
+                <line x1="257" y1="30"  x2="263" y2="30"  stroke="#F97316" stroke-width="0.8" opacity="0.5"/>
+                <line x1="257" y1="250" x2="263" y2="250" stroke="#F97316" stroke-width="0.8" opacity="0.5"/>
+                <text x="270" y="143" text-anchor="middle" fill="#F97316" font-size="7" font-family="monospace" transform="rotate(90, 270, 143)">220mm</text>
+              </svg>
+            </div>
+
+            <!-- Floating results badge -->
+            <div class="proof-results">
+              <div class="proof-results-title">Stakeholder Validation</div>
+              <div class="proof-score">
+                <div class="proof-score-num">12</div>
+                <div class="proof-score-den">/ 15</div>
+              </div>
+              <div class="proof-score-label">Positive Response Rate: 80%</div>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="proof-content">
+            <div class="section-label">The Proof</div>
+            <h2 class="section-title">An Actual Device.<br>Not a Render.</h2>
+            <p class="section-subtitle">
+              Our proof-of-concept isn't a pitch deck. It's a fully integrated physical device — custom PCB fitted flawlessly into a tight-tolerance 3D-printed enclosure, tested by 15 regional stakeholders.
+            </p>
+
+            <div class="proof-stats-grid">
+              <div class="proof-stat-card">
+                <div class="proof-stat-num"><span class="accent">15</span></div>
+                <div class="proof-stat-label">Stakeholders Tested</div>
+              </div>
+              <div class="proof-stat-card">
+                <div class="proof-stat-num"><span class="accent">80</span><span style="font-size:1.2rem; color: var(--text-muted)">%</span></div>
+                <div class="proof-stat-label">Positive Validation</div>
+              </div>
+              <div class="proof-stat-card">
+                <div class="proof-stat-num"><span class="cyan">±0.05</span></div>
+                <div class="proof-stat-label">mm Tolerance Achieved</div>
+              </div>
+              <div class="proof-stat-card">
+                <div class="proof-stat-num"><span class="accent">0</span></div>
+                <div class="proof-stat-label">Design Rework Cycles</div>
+              </div>
+            </div>
+
+            <div class="proof-feedback">
+              <div class="proof-feedback-quote">
+                "Seeing the PCB slot perfectly into the enclosure without any shimming or modification was the moment I believed this was real. Most prototypers get one or the other right — these guys got both."
+              </div>
+              <div class="proof-feedback-meta">— Hardware Founder, Stakeholder Cohort · Cairo, EG</div>
+            </div>
+
+            <div style="margin-top: 28px;">
+              <a href="#pricing" class="btn btn-primary">
+                Start Your Prototype
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PRICING ===================== -->
+    <section id="pricing">
+      <div class="container">
+        <div class="pricing-header">
+          <div class="section-label">Transparent Pricing</div>
+          <h2 class="section-title">No Hidden Tooling Costs. No Surprises.</h2>
+          <p class="section-subtitle" style="margin: 12px auto 0; text-align: center;">
+            Whether you're a startup needing your first prototype or an established B2B team with overflow capacity, we have a model for you.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <!-- Featured card -->
+          <div class="pricing-card featured">
+            <div class="pricing-badge">Most Popular</div>
+            <div class="pricing-plan">Turnkey Prototype Package</div>
+            <div class="pricing-price">$3,500</div>
+            <div class="pricing-price-sub">per complete prototype project</div>
+            <div class="pricing-divider"></div>
+
+            <div class="pricing-feature">
+              <div class="pricing-check"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline points="2 6 5 9 10 3"/></svg></div>
+              <div class="pricing-feature-text"><strong>Full DFM Engineering Review</strong> — tolerance analysis, material selection, assembly sequencing</div>
+            </div>
+            <div class="pricing-feature">
+              <div class="pricing-check"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline points="2 6 5 9 10 3"/></svg></div>
+              <div class="pricing-feature-text"><strong>Custom PCB Design & Fabrication</strong> — including IoT connectivity stack (Wi-Fi / BT)</div>
+            </div>
+            <div class="pricing-feature">
+              <div class="pricing-check"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline points="2 6 5 9 10 3"/></svg></div>
+              <div class="pricing-feature-text"><strong>High-Tolerance CNC or SLA Machining</strong> — production-grade surface finish, zero layer lines</div>
+            </div>
+            <div class="pricing-feature">
+              <div class="pricing-check"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline points="2 6 5 9 10 3"/></svg></div>
+              <div class="pricing-feature-text"><strong>Concurrent Engineering</strong> — electronics and mechanical in parallel, not sequential</div>
+            </div>
+            <div class="pricing-feature">
+              <div class="pricing-check"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline points="2 6 5 9 10 3"/></svg></div>
+              <div class="pricing-feature-text"><strong>MENA Regional Delivery</strong> — regional courier, 3–5 day logistics window</div>
+            </div>
+            <div class="pricing-feature">
+              <div class="pricing-check"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline points="2 6 5 9 10 3"/></svg></div>
+              <div class="pricing-feature-text"><strong>No MOQ</strong> — single unit to pilot batches of 100+</div>
+            </div>
+
+            <a href="#" class="btn btn-primary pricing-cta">Start My Prototype</a>
+          </div>
+
+          <!-- A La Carte card -->
+          <div class="pricing-card basic">
+            <div style="margin-bottom: 24px;">
+              <div class="pricing-plan">A La Carte / Overflow</div>
+              <div class="pricing-price" style="font-size: 1.8rem; margin-top: 4px;">Hourly Rates</div>
+              <div class="pricing-price-sub">For established B2B clients & overflow capacity</div>
+            </div>
+            <div class="pricing-divider"></div>
+
+            <div class="alacarte-rates">
+              <div class="rate-row">
+                <div class="rate-service">DFM Engineering Consulting</div>
+                <div class="rate-price">$100 / hr</div>
+              </div>
+              <div class="rate-row">
+                <div class="rate-service">CNC Machining Time</div>
+                <div class="rate-price">$60 / hr</div>
+              </div>
+              <div class="rate-row">
+                <div class="rate-service">SLA Resin Printing</div>
+                <div class="rate-price">$55 / hr</div>
+              </div>
+              <div class="rate-row">
+                <div class="rate-service">PCB Design & Layout</div>
+                <div class="rate-price">$85 / hr</div>
+              </div>
+              <div class="rate-row">
+                <div class="rate-service">CAD Redesign / Rework</div>
+                <div class="rate-price">$75 / hr</div>
+              </div>
+            </div>
+
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 28px; line-height: 1.6;">
+              Ideal for teams with established workflows who need to outsource specific tasks, fill capacity gaps, or access specialist DFM expertise without committing to a full project package.
+            </p>
+
+            <a href="#" class="btn btn-outline-orange pricing-cta">Request Hourly Engagement</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="footer-logo">
+            <div class="footer-logo-mark">
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+            </div>
+            FORGE SOLUTIONS
+          </div>
+          <p class="footer-tagline">
+            Bridging the gap between digital CAD design and physical manufacturing reality for MENA's hardware ecosystem.
+          </p>
+          <div class="newsletter-label">Hardware Insights Newsletter</div>
+          <div class="newsletter-form">
+            <input class="newsletter-input" type="email" placeholder="your@email.com" />
+            <button class="newsletter-btn">Subscribe</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="footer-col-title">Services</div>
+          <ul class="footer-links">
+            <li><a href="#services">DFM Consulting</a></li>
+            <li><a href="#services">CNC Machining</a></li>
+            <li><a href="#services">PCB Fabrication</a></li>
+            <li><a href="#services">Turnkey Packages</a></li>
+            <li><a href="#pricing">A La Carte Rates</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="footer-col-title">Company</div>
+          <ul class="footer-links">
+            <li><a href="#">About the Hub</a></li>
+            <li><a href="#proof">Case Study</a></li>
+            <li><a href="#">Engineering Team</a></li>
+            <li><a href="#">MENA Coverage Map</a></li>
+            <li><a href="#">Partner With Us</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="footer-col-title">Resources</div>
+          <ul class="footer-links">
+            <li><a href="#">DFM Checklist (Free)</a></li>
+            <li><a href="#">Hardware Startup Guide</a></li>
+            <li><a href="#">Quote Calculator</a></li>
+            <li><a href="#">Upload Your File</a></li>
+            <li><a href="#">Contact Us</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div class="footer-copy">
+          © 2025 Forge Solutions. All rights reserved. Cairo, Egypt — MENA Region.
+        </div>
+        <div class="footer-socials">
+          <a href="#" class="social-link" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+          </a>
+          <a href="#" class="social-link" aria-label="X / Twitter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l16 16M4 20L20 4"/></svg>
+          </a>
+          <a href="#" class="social-link" aria-label="Email">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== SCRIPTS ===================== -->
+  <script>
+    // Sticky header on scroll
+    const header = document.getElementById('site-header');
+    window.addEventListener('scroll', () => {
+      header.classList.toggle('scrolled', window.scrollY > 20);
+    }, { passive: true });
+
+    // Mobile nav toggle
+    const hamburger = document.getElementById('hamburger');
+    const mobileNav  = document.getElementById('mobile-nav');
+
+    hamburger.addEventListener('click', () => {
+      const isOpen = mobileNav.classList.toggle('open');
+      hamburger.setAttribute('aria-expanded', isOpen);
+    });
+
+    function closeMobileNav() {
+      mobileNav.classList.remove('open');
+    }
+
+    // Close on outside click
+    document.addEventListener('click', (e) => {
+      if (!hamburger.contains(e.target) && !mobileNav.contains(e.target)) {
+        mobileNav.classList.remove('open');
+      }
+    });
+
+    // Simple intersection observer for subtle entrance animations on cards
+    const observerOptions = {
+      threshold: 0.12,
+      rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    // Animate service cards, proof stat cards, pricing cards
+    document.querySelectorAll('.service-card, .proof-stat-card, .pricing-card, .gap-item').forEach((el, i) => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(24px)';
+      el.style.transition = `opacity 0.55s ${i * 0.07}s ease, transform 0.55s ${i * 0.07}s ease`;
+      observer.observe(el);
+    });
+  </script>
+</body>
+</html>
